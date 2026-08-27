@@ -103,7 +103,10 @@ public abstract class BaseMetastoreCatalog implements Catalog, Closeable {
       TableIdentifier baseTableIdentifier = TableIdentifier.of(identifier.namespace().levels());
       TableOperations ops = newTableOps(baseTableIdentifier);
       if (ops.current() == null) {
-        throw new NoSuchTableException("Table does not exist: %s", baseTableIdentifier);
+        // the requested identifier may refer to a metadata table (e.g. ns1.tbl.history) or a
+        // regular table (e.g. ns1.ns2.history), so report it as-is instead of the derived base
+        // table to name the table the caller actually asked for
+        throw new NoSuchTableException("Table does not exist: %s", identifier);
       }
 
       return MetadataTableUtils.createMetadataTableInstance(

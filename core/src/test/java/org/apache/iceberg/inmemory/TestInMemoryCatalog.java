@@ -28,6 +28,8 @@ import org.apache.iceberg.CatalogProperties;
 import org.apache.iceberg.HasTableOperations;
 import org.apache.iceberg.Table;
 import org.apache.iceberg.catalog.CatalogTests;
+import org.apache.iceberg.catalog.TableIdentifier;
+import org.apache.iceberg.exceptions.NoSuchTableException;
 import org.apache.iceberg.exceptions.NotFoundException;
 import org.apache.iceberg.relocated.com.google.common.collect.ImmutableMap;
 import org.junit.jupiter.api.BeforeEach;
@@ -85,6 +87,18 @@ public class TestInMemoryCatalog extends CatalogTests<InMemoryCatalog> {
   @Override
   protected boolean supportsNestedNamespaces() {
     return true;
+  }
+
+  @Test
+  public void loadMetadataTableForMissingBaseTableReportsRequestedIdentifier() {
+    // the base table ns1.ns2 is never created, so loading one of its metadata tables fails and
+    // the error names the requested identifier rather than the derived base table
+    TableIdentifier metadataIdentifier = TableIdentifier.of("ns1", "ns2", "files");
+
+    assertThat(catalog.tableExists(metadataIdentifier)).as("Table should not exist").isFalse();
+    assertThatThrownBy(() -> catalog.loadTable(metadataIdentifier))
+        .isInstanceOf(NoSuchTableException.class)
+        .hasMessage("Table does not exist: %s", metadataIdentifier);
   }
 
   @Test
